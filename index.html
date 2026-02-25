@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Informasi Disiplin Siswa (SIDS) v2.0</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #64748b;
+            --dark: #1e293b;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #10b981;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #334155;
+        }
+
+        /* Dark Mode Variables */
+        .dark-theme {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #f1f5f9;
+            --primary: #60a5fa;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            transition: all 0.3s ease;
+        }
+
+        .navbar {
+            background: var(--primary);
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        /* Dashboard Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--card);
+            padding: 1.5rem;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            border-bottom: 4px solid var(--primary);
+        }
+
+        .stat-card h3 { margin: 0; font-size: 0.9rem; opacity: 0.8; }
+        .stat-card p { margin: 0.5rem 0 0; font-size: 1.8rem; font-weight: 800; }
+
+        /* Main Layout */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 2rem;
+        }
+
+        .card {
+            background: var(--card);
+            padding: 2rem;
+            border-radius: 16px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+        }
+
+        /* Form styling */
+        .form-group { margin-bottom: 1.2rem; }
+        label { display: block; margin-bottom: 0.5rem; font-weight: 600; font-size: 0.9rem; }
+        input, select, textarea {
+            width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1;
+            border-radius: 8px; background: var(--card); color: var(--text);
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem; border-radius: 8px; border: none;
+            cursor: pointer; font-weight: 600; transition: 0.2s;
+        }
+        .btn-primary { background: var(--primary); color: white; width: 100%; }
+        .btn-outline { border: 1px solid var(--primary); color: var(--primary); background: transparent; }
+        .btn-danger { background: var(--danger); color: white; }
+
+        /* Table Styling */
+        .table-header {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th { background: var(--bg); padding: 1rem; text-align: left; font-size: 0.85rem; }
+        td { padding: 1rem; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; }
+
+        .badge {
+            padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
+        }
+
+        /* Print & Export specific */
+        @media print {
+            .no-print { display: none !important; }
+            .card { box-shadow: none; border: 1px solid #ccc; }
+        }
+
+        @media (max-width: 900px) {
+            .main-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar no-print">
+    <div style="font-weight: 800; font-size: 1.2rem;">SIDS v2.0</div>
+    <div>
+        <button onclick="toggleTheme()" class="btn btn-outline" style="color:white; border-color:white;">Mode Gelap/Terang</button>
+        <button onclick="logout()" class="btn btn-danger" style="margin-left: 10px;">Keluar</button>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="stats-grid no-print">
+        <div class="stat-card">
+            <h3>Total Pelanggaran</h3>
+            <p id="statTotal">0</p>
+        </div>
+        <div class="stat-card" style="border-color: var(--danger);">
+            <h3>Kategori Berat</h3>
+            <p id="statBerat">0</p>
+        </div>
+        <div class="stat-card" style="border-color: var(--success);">
+            <h3>Total Poin Akumulasi</h3>
+            <p id="statPoin">0</p>
+        </div>
+    </div>
+
+    <div class="main-grid">
+        <div class="card no-print">
+            <h2 style="margin-top:0">Input Data</h2>
+            <form id="vForm">
+                <div class="form-group">
+                    <label>Nama Siswa</label>
+                    <input type="text" id="name" required placeholder="Nama Lengkap">
+                </div>
+                <div class="form-group">
+                    <label>Kelas</label>
+                    <select id="class">
+                        <option value="X">Kelas X</option>
+                        <option value="XI">Kelas XI</option>
+                        <option value="XII">Kelas XII</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Jenis Pelanggaran</label>
+                    <select id="type" onchange="updatePoinHint()">
+                        <option value="Ringan">Ringan (5 Poin)</option>
+                        <option value="Sedang">Sedang (20 Poin)</option>
+                        <option value="Berat">Berat (50 Poin)</option>
+                        <option value="Sangat Berat">Sangat Berat (100 Poin)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Keterangan</label>
+                    <textarea id="desc" required placeholder="Contoh: Terlambat 15 menit"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">SIMPAN DATA</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="table-header">
+                <h2 style="margin:0">Riwayat Pelanggaran</h2>
+                <div class="no-print">
+                    <button onclick="exportCSV()" class="btn btn-outline" style="font-size: 0.8rem;">Excel (CSV)</button>
+                    <button onclick="window.print()" class="btn btn-outline" style="font-size: 0.8rem;">Cetak PDF</button>
+                </div>
+            </div>
+            
+            <div class="no-print" style="margin-bottom: 1rem;">
+                <input type="text" id="search" placeholder="Cari berdasarkan nama atau kelas..." onkeyup="filterTable()">
+            </div>
+
+            <table id="vTable">
+                <thead>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>Siswa</th>
+                        <th>Kelas</th>
+                        <th>Kategori</th>
+                        <th>Poin</th>
+                        <th class="no-print">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="vBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 1. DATA MANAGEMENT
+    let dataViolations = JSON.parse(localStorage.getItem('sids_data')) || [];
+
+    const form = document.getElementById('vForm');
+    const vBody = document.getElementById('vBody');
+
+    // 2. RENDER FUNCTION
+    function render() {
+        vBody.innerHTML = '';
+        let totalPoin = 0;
+        let totalBerat = 0;
+
+        dataViolations.forEach((item, index) => {
+            totalPoin += item.poin;
+            if(item.type === 'Berat' || item.type === 'Sangat Berat') totalBerat++;
+
+            const badgeColor = item.poin >= 50 ? 'var(--danger)' : (item.poin >= 20 ? 'var(--warning)' : 'var(--primary)');
+            
+            vBody.innerHTML += `
+                <tr>
+                    <td>${item.date}</td>
+                    <td><strong>${item.name}</strong></td>
+                    <td>${item.class}</td>
+                    <td><span class="badge" style="background:${badgeColor}; color:white">${item.type}</span></td>
+                    <td>${item.poin}</td>
+                    <td class="no-print">
+                        <button onclick="deleteData(${index})" class="btn-danger" style="padding:4px 8px; border-radius:4px; font-size:10px">HAPUS</button>
+                    </td>
+                </tr>
+            `;
+        });
+
+        // Update Stats
+        document.getElementById('statTotal').innerText = dataViolations.length;
+        document.getElementById('statPoin').innerText = totalPoin;
+        document.getElementById('statBerat').innerText = totalBerat;
+        
+        localStorage.setItem('sids_data', JSON.stringify(dataViolations));
+    }
+
+    // 3. ADD DATA
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const type = document.getElementById('type').value;
+        let poin = 5;
+        if(type === 'Sedang') poin = 20;
+        if(type === 'Berat') poin = 50;
+        if(type === 'Sangat Berat') poin = 100;
+
+        const newItem = {
+            name: document.getElementById('name').value,
+            class: document.getElementById('class').value,
+            type: type,
+            poin: poin,
+            desc: document.getElementById('desc').value,
+            date: new Date().toLocaleDateString('id-ID')
+        };
+
+        dataViolations.push(newItem);
+        form.reset();
+        render();
+    });
+
+    // 4. DELETE DATA
+    function deleteData(index) {
+        if(confirm('Hapus data ini?')) {
+            dataViolations.splice(index, 1);
+            render();
+        }
+    }
+
+    // 5. SEARCH/FILTER
+    function filterTable() {
+        const query = document.getElementById('search').value.toLowerCase();
+        const rows = vBody.getElementsByTagName('tr');
+        Array.from(rows).forEach(row => {
+            const text = row.innerText.toLowerCase();
+            row.style.display = text.includes(query) ? '' : 'none';
+        });
+    }
+
+    // 6. EXPORT CSV (EXCEL)
+    function exportCSV() {
+        let csv = 'Tanggal,Nama,Kelas,Kategori,Poin,Keterangan\n';
+        dataViolations.forEach(row => {
+            csv += `${row.date},${row.name},${row.class},${row.type},${row.poin},${row.desc}\n`;
+        });
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.setAttribute('href', url);
+        a.setAttribute('download', 'Laporan_Pelanggaran.csv');
+        a.click();
+    }
+
+    // 7. THEME TOGGLE
+    function toggleTheme() {
+        document.body.classList.toggle('dark-theme');
+    }
+
+    // 8. SIMPLE LOGIN SIMULATION
+    function checkLogin() {
+        if(!sessionStorage.getItem('isLoggedIn')) {
+            const pass = prompt('Masukkan Password Admin (Hint: admin123):');
+            if(pass === 'admin123') {
+                sessionStorage.setItem('isLoggedIn', 'true');
+            } else {
+                alert('Akses Ditolak');
+                document.body.innerHTML = '<h1 style="text-align:center; margin-top:100px;">Akses Terkunci. Refresh halaman untuk mencoba lagi.</h1>';
+            }
+        }
+    }
+
+    function logout() {
+        sessionStorage.removeItem('isLoggedIn');
+        location.reload();
+    }
+
+    // Initialize
+    checkLogin();
+    render();
+</script>
+
+</body>
+</html>
